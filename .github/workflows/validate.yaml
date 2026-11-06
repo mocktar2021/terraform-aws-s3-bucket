@@ -1,0 +1,29 @@
+name: Terraform validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.16.6"
+      - name: Check formatting
+        run: terraform fmt -check -recursive
+      - name: Validate root and bundled modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          for directory in . modules/*; do
+            terraform -chdir="$directory" init -backend=false -input=false
+            terraform -chdir="$directory" validate
+          done
